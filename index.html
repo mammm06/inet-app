@@ -3,833 +3,625 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>I.Net — Manajemen Pelanggan & Billing WiFi</title>
+  <title>I.Net — Manajemen Pelanggan WiFi</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #f1f5f9;
-      color: #0f172a;
-    }
-    .glass-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.02);
-    }
-    .spinner {
-      border: 3px solid #e2e8f0;
-      border-top: 3px solid #0284c7;
-      border-radius: 50%;
-      width: 18px;
-      height: 18px;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .modal-backdrop { background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px); }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-
-  <!-- TOP NAVBAR -->
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+  <!-- Topbar -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-white shadow-md shadow-sky-500/20">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
-          </svg>
+        <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          i.N
         </div>
         <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-lg font-extrabold tracking-tight text-slate-900">I.Net</h1>
-            <span id="syncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-              Belum Terhubung Sheet
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-bold text-lg text-slate-900">I.Net</h1>
+            <span id="connBadge" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              Mode Lokal / Belum Terhubung
             </span>
           </div>
-          <p class="text-xs text-slate-500 hidden sm:block">Internet Cepat Gapake Ribet • Billing & Client Manager</p>
+          <p class="text-xs text-slate-500">CATATAN Wi-Fi BARU • Sinkronisasi Google Apps Script</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button onclick="openConfigModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Pengaturan URL Google Apps Script">
-          <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-          </svg>
-          <span class="hidden md:inline">Koneksi Sheet</span>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="openSettingsModal()" class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700">
+          Koneksi Sheet
         </button>
-
-        <button onclick="syncFromGoogleSheet(true)" id="btnRefresh" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Sinkronkan ulang dari Google Sheet">
-          <svg id="refreshIcon" class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          <span class="hidden sm:inline">Refresh</span>
+        <button onclick="loadData(true)" class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700">
+          Refresh
         </button>
-
-        <button onclick="handleResetMonthly()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-          <span class="hidden sm:inline">Reset Bulanan</span>
+        <button onclick="handleResetMonthly()" class="px-3 py-2 text-xs font-semibold rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900">
+          Reset Bulanan
         </button>
-
-        <button onclick="openClientModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm shadow-sky-600/20 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          <span>Tambah Client</span>
+        <button onclick="openAddModal()" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-sky-600 hover:bg-sky-700 text-white shadow-sm">
+          + Tambah Client
         </button>
       </div>
     </div>
   </header>
 
-  <!-- MAIN CONTENT -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-    <!-- LOADING / STATUS BANNER -->
-    <div id="loadingBar" class="hidden bg-sky-50 border border-sky-200 text-sky-800 px-4 py-2.5 rounded-xl flex items-center justify-between text-xs font-medium">
-      <div class="flex items-center gap-2.5">
-        <div class="spinner"></div>
-        <span id="loadingText">Menyinkronkan data dengan Google Sheet...</span>
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- Ringkasan -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <p class="text-xs text-slate-500">Total Client</p>
+        <p id="statTotal" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        <p id="statActive" class="text-xs text-emerald-600 mt-1">Aktif: 0 • Isolir: 0</p>
       </div>
-    </div>
-
-    <!-- KPI SUMMARY CARDS -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="glass-card rounded-2xl p-5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Pelanggan</span>
-          <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-          </span>
-        </div>
-        <div class="mt-3 flex items-baseline gap-2">
-          <span id="kpiTotalClients" class="text-2xl font-extrabold text-slate-900">0</span>
-          <span class="text-xs text-slate-500">PPPoE Aktif</span>
-        </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <p class="text-xs text-slate-500">Total Tagihan</p>
+        <p id="statTotalBill" class="text-2xl font-bold text-slate-900 mt-1">Rp 0</p>
+        <p class="text-xs text-slate-400 mt-1">Akumulasi tarif bulanan</p>
       </div>
-
-      <div class="glass-card rounded-2xl p-5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Estimasi Omzet</span>
-          <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </span>
-        </div>
-        <div class="mt-3">
-          <span id="kpiTotalRevenue" class="text-2xl font-extrabold text-slate-900">Rp 0</span>
-          <p class="text-xs text-slate-500 mt-0.5">Terkumpul: <strong id="kpiCollected" class="text-emerald-600">Rp 0</strong></p>
-        </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <p class="text-xs text-slate-500">Uang Masuk</p>
+        <p id="statPaidMoney" class="text-2xl font-bold text-emerald-600 mt-1">Rp 0</p>
+        <p id="statPaidCount" class="text-xs text-slate-500 mt-1">0 Orang Sudah Bayar</p>
       </div>
-
-      <div class="glass-card rounded-2xl p-5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sudah Lunas</span>
-          <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </span>
-        </div>
-        <div class="mt-3 flex items-baseline gap-2">
-          <span id="kpiPaidCount" class="text-2xl font-extrabold text-emerald-600">0</span>
-          <span id="kpiPaidPercent" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">0%</span>
-        </div>
-      </div>
-
-      <div class="glass-card rounded-2xl p-5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Belum / Jatuh Tempo</span>
-          <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </span>
-        </div>
-        <div class="mt-3 flex items-baseline gap-2">
-          <span id="kpiUnpaidCount" class="text-2xl font-extrabold text-rose-600">0</span>
-          <span class="text-xs text-slate-500">Piutang: <strong id="kpiUnpaidAmount" class="text-rose-600">Rp 0</strong></span>
-        </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <p class="text-xs text-slate-500">Uang Belum Masuk</p>
+        <p id="statUnpaidMoney" class="text-2xl font-bold text-rose-600 mt-1">Rp 0</p>
+        <p id="statUnpaidCount" class="text-xs text-slate-500 mt-1">0 Orang Belum Bayar</p>
       </div>
     </section>
 
-    <!-- MAIN GRID: CLIENT TABLE + SIDEBAR HISTORY -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-      <!-- CLIENT LIST TABLE (2 COLS) -->
-      <div class="lg:col-span-2 glass-card rounded-2xl overflow-hidden flex flex-col">
-        <div class="p-4 sm:p-5 border-b border-slate-200 space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">Daftar Pelanggan WiFi</h2>
-              <p class="text-xs text-slate-500">Data tersinkron langsung ke tab <code>Data_Pelanggan</code></p>
-            </div>
-            <!-- SEARCH -->
-            <div class="relative w-full sm:w-64">
-              <input type="text" id="searchInput" oninput="renderTable()" placeholder="Cari nama, PPPoE, IP, alamat..." class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition" />
-              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-          </div>
-
-          <!-- FILTER TABS -->
-          <div class="flex flex-wrap items-center gap-1.5 pt-1">
-            <button onclick="setFilter('ALL')" id="filter-ALL" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition">Semua</button>
-            <button onclick="setFilter('Belum Bayar')" id="filter-Belum Bayar" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Belum Bayar</button>
-            <button onclick="setFilter('Jatuh Tempo')" id="filter-Jatuh Tempo" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Jatuh Tempo</button>
-            <button onclick="setFilter('Lunas')" id="filter-Lunas" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Lunas</button>
-          </div>
+    <!-- Filter & Pencarian -->
+    <section class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button data-filter="ALL" onclick="setFilter('ALL')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white">Semua</button>
+          <button data-filter="UNPAID" onclick="setFilter('UNPAID')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Belum Bayar</button>
+          <button data-filter="PAID" onclick="setFilter('PAID')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Lunas</button>
+          <button data-filter="ISOLIR" onclick="setFilter('ISOLIR')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Isolir</button>
         </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <th class="py-3 px-4">Pelanggan & Jaringan</th>
-                <th class="py-3 px-4">Paket & Tarif</th>
-                <th class="py-3 px-4">Tempo</th>
-                <th class="py-3 px-4">Status</th>
-                <th class="py-3 px-4 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="clientTableBody" class="divide-y divide-slate-100 text-sm">
-              <!-- Rows injected by JS -->
-            </tbody>
-          </table>
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="portFilter" onchange="renderClients()" class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+            <option value="ALL">Semua Port</option>
+          </select>
+          <input id="searchInput" oninput="renderClients()" type="text" placeholder="Cari nama, PPPoE, alamat, tempo..." class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg w-full md:w-64" />
         </div>
       </div>
 
-      <!-- SIDEBAR: PAYMENT HISTORY & BACKUP -->
-      <div class="space-y-6">
-        <!-- RECENT PAYMENTS -->
-        <div class="glass-card rounded-2xl p-5">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h3 class="text-sm font-bold text-slate-900">Riwayat Pembayaran</h3>
-              <p class="text-xs text-slate-500">Log dari tab <code>Riwayat_Pembayaran</code></p>
-            </div>
-            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700" id="historyCountBadge">0 Trx</span>
-          </div>
-          <div id="historyList" class="space-y-3 max-h-80 overflow-y-auto pr-1">
-            <!-- History items injected by JS -->
-          </div>
-        </div>
-
-        <!-- EXPORT / SHEET SHORTCUT -->
-        <div class="glass-card rounded-2xl p-5 space-y-3">
-          <h3 class="text-sm font-bold text-slate-900">Backup & Spreadsheet</h3>
-          <p class="text-xs text-slate-500 leading-relaxed">Unduh cadangan data lokal dalam format CSV/JSON atau atur koneksi Google Apps Script Anda.</p>
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <button onclick="exportCSV()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Export CSV</button>
-            <button onclick="exportJSON()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Export JSON</button>
-          </div>
-        </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 uppercase bg-slate-50">
+              <th class="py-2.5 px-3">Pelanggan & Jaringan</th>
+              <th class="py-2.5 px-3">Paket & Tarif</th>
+              <th class="py-2.5 px-3">Tempo & Bayar</th>
+              <th class="py-2.5 px-3">Status</th>
+              <th class="py-2.5 px-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="clientTableBody" class="divide-y divide-slate-100">
+            <tr><td colspan="5" class="py-6 text-center text-slate-400">Memuat data...</td></tr>
+          </tbody>
+        </table>
       </div>
-    </div>
+    </section>
   </main>
 
-  <!-- MODAL: TAMBAH / EDIT CLIENT -->
-  <div id="clientModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 id="modalTitle" class="text-base font-bold text-slate-900">Tambah Pelanggan Baru</h3>
-        <button onclick="closeClientModal()" class="text-slate-400 hover:text-slate-600">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
+  <!-- Modal Tambah / Edit Client -->
+  <div id="clientModal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-xl w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 id="modalTitle" class="font-bold text-base text-slate-900">Edit Data Pelanggan</h2>
+        <button onclick="closeClientModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
       </div>
-      <form id="clientForm" onsubmit="saveClient(event)" class="p-6 space-y-4 text-xs">
-        <input type="hidden" id="fieldId" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+      <form id="clientForm" onsubmit="submitClientForm(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="f_rowNumber" />
+        <input type="hidden" id="f_id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Nama Pelanggan *</label>
-            <input type="text" id="fieldName" required placeholder="Contoh: Budi Santoso" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+            <input id="f_name" type="text" required class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">No. WhatsApp *</label>
-            <input type="text" id="fieldPhone" required placeholder="08123456789 / 62812..." class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+            <label class="block font-semibold text-slate-700 mb-1">No. WhatsApp</label>
+            <input id="f_phone" type="text" placeholder="628..." class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
           </div>
         </div>
 
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Alamat Pemasangan</label>
-          <input type="text" id="fieldAddress" placeholder="Kp. Kragilan RT 02/01" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Alamat Pemasangan</label>
+            <input id="f_address" type="text" placeholder="PESONA ALAM" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Port / OLT</label>
+            <input id="f_port" type="text" placeholder="OLT 1" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">User PPPoE</label>
-            <input type="text" id="fieldPppoe" placeholder="budi@inet" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+            <input id="f_pppoe" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
           </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">IP Address Static</label>
-            <input type="text" id="fieldIp" placeholder="10.10.10.25" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Paket Bandwidth</label>
-            <select id="fieldPackage" onchange="autoFillPrice()" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none bg-white">
-              <option value="5 Mbps">5 Mbps</option>
-              <option value="10 Mbps">10 Mbps</option>
-              <option value="15 Mbps">15 Mbps</option>
-              <option value="20 Mbps">20 Mbps</option>
-              <option value="30 Mbps">30 Mbps</option>
-              <option value="50 Mbps">50 Mbps</option>
-            </select>
+            <input id="f_package" list="packageList" type="text" placeholder="10M/7M" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+            <datalist id="packageList">
+              <option value="5M/5M"></option>
+              <option value="10M/7M"></option>
+              <option value="15M/15M"></option>
+            </datalist>
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Tarif Bulanan (Rp)</label>
-            <input type="number" id="fieldPrice" required value="100000" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Tgl Jatuh Tempo</label>
-            <input type="number" id="fieldDueDay" min="1" max="31" required value="10" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+            <input id="f_price" type="number" min="0" step="1000" required class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Status Pembayaran</label>
-            <select id="fieldStatus" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none bg-white">
-              <option value="Belum Bayar">Belum Bayar</option>
-              <option value="Lunas">Lunas</option>
-              <option value="Jatuh Tempo">Jatuh Tempo</option>
+            <label class="block font-semibold text-slate-700 mb-1">Tgl Jatuh Tempo (1-31)</label>
+            <!-- Nilai integer 1-31 langsung dikirim sebagai tempo / dueDate / jatuhTempo -->
+            <input id="f_tempo" type="number" min="1" max="31" required class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Status Client (Kol I)</label>
+            <select id="f_statusClient" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
+              <option value="AKTIF">AKTIF</option>
+              <option value="ISOLIR">ISOLIR</option>
+              <option value="MENUNGGAK">MENUNGGAK</option>
+              <option value="CABUT">CABUT</option>
+              <option value="PINDAH">PINDAH</option>
             </select>
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Catatan</label>
-            <input type="text" id="fieldNotes" placeholder="ODP-02 / Router Tenda" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+            <label class="block font-semibold text-slate-700 mb-1">Status Bayar (Kol L)</label>
+            <select id="f_statusBayar" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
+              <option value="BELUM BAYAR  ❌">BELUM BAYAR  ❌</option>
+              <option value="SUDAH BAYAR  ✅">SUDAH BAYAR  ✅</option>
+              <option value="BAYAR DOUBLE 💰">BAYAR DOUBLE 💰</option>
+              <option value="ISOLOR !!!">ISOLOR !!!</option>
+            </select>
           </div>
         </div>
 
-        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-          <button type="button" onclick="closeClientModal()" class="px-4 py-2 rounded-xl font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Batal</button>
-          <button type="submit" class="px-5 py-2 rounded-xl font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm">Simpan ke Sheet</button>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Admin</label>
+            <input id="f_admin" type="text" placeholder="admin-khaoirulimam" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Keterangan</label>
+            <input id="f_notes" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeClientModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold">Batal</button>
+          <button id="saveClientBtn" type="submit" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-semibold">Simpan ke Sheet</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: KONFIGURASI GOOGLE APPS SCRIPT URL -->
-  <div id="configModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">Hubungkan ke Google Sheet</h3>
-        <button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-600">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
+  <!-- Modal Pengaturan Koneksi -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 class="font-bold text-base text-slate-900">Pengaturan Koneksi Google Apps Script</h2>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
       </div>
-      <div class="p-6 space-y-4 text-xs">
-        <p class="text-slate-600 leading-relaxed">
-          Tempel <strong>URL Web App</strong> dari hasil deploy Google Apps Script spreadsheet <em>I.Net - Pencatatan Client WiFi</em> Anda di bawah ini:
-        </p>
+      <div class="space-y-3 text-xs">
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">URL Google Apps Script Web App</label>
-          <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none font-mono text-[11px]" />
+          <label class="block font-semibold text-slate-700 mb-1">URL Web App (/exec)</label>
+          <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
         </div>
-        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-[11px] text-slate-600 space-y-1">
-          <p class="font-bold text-slate-800">Checklist Deploy Apps Script:</p>
-          <p>1. Jalankan sebagai: <strong>Saya (Me)</strong></p>
-          <p>2. Yang memiliki akses: <strong>Siapa saja (Anyone)</strong></p>
-        </div>
-        <div class="pt-2 flex justify-end gap-2">
-          <button onclick="closeConfigModal()" class="px-4 py-2 rounded-xl font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Tutup</button>
-          <button onclick="saveGasUrl()" class="px-5 py-2 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Simpan & Hubungkan</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: KONFIRMASI PEMBAYARAN -->
-  <div id="payModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-100">
-        <h3 class="text-base font-bold text-slate-900">Konfirmasi Pembayaran</h3>
-      </div>
-      <div class="p-6 space-y-4 text-xs">
-        <input type="hidden" id="payClientId" />
-        <p class="text-slate-600">Tandai tagihan <strong id="payClientName" class="text-slate-900"></strong> sebesar <strong id="payClientAmount" class="text-emerald-600"></strong> sebagai <strong>Lunas</strong>?</p>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Metode Pembayaran</label>
-          <select id="payMethod" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none">
-            <option value="Transfer">Transfer Bank</option>
-            <option value="Tunai">Tunai / Cash</option>
-            <option value="QRIS">QRIS / E-Wallet</option>
-          </select>
-        </div>
-        <div class="pt-2 flex justify-end gap-2">
-          <button onclick="closePayModal()" class="px-4 py-2 rounded-xl font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Batal</button>
-          <button onclick="confirmMarkPaid()" class="px-4 py-2 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Catat Lunas</button>
+        <p class="text-slate-500">URL disimpan di browser perangkat ini agar dapat diakses 24/7 dari HP maupun PC.</p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold">Batal</button>
+          <button onclick="saveGasUrl()" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-semibold">Simpan Koneksi</button>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // KONFIGURASI URL GOOGLE APPS SCRIPT
-    // Anda bisa langsung mengisi default URL di bawah ini atau lewat tombol "Koneksi Sheet"
-    // =========================================================================
-    const DEFAULT_GAS_URL = ''; 
-    const STORAGE_KEY_URL = 'inet_gas_webapp_url';
+    const STORAGE_KEY_URL = 'inet_gas_url_v1';
     const STORAGE_KEY_CACHE = 'inet_clients_cache_v1';
 
     let clients = [];
-    let historyLogs = [];
     let currentFilter = 'ALL';
 
-    const PACKAGE_PRICES = {
-      '5 Mbps': 100000,
-      '10 Mbps': 150000,
-      '15 Mbps': 180000,
-      '20 Mbps': 220000,
-      '30 Mbps': 300000,
-      '50 Mbps': 450000
-    };
-
     function getGasUrl() {
-      return localStorage.getItem(STORAGE_KEY_URL) || DEFAULT_GAS_URL;
+      return (localStorage.getItem(STORAGE_KEY_URL) || '').trim();
     }
 
-    function updateSyncBadge(connected, label) {
-      const badge = document.getElementById('syncBadge');
-      if (connected) {
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${label || 'Terhubung Google Sheet'}`;
+    function updateConnectionBadge() {
+      const url = getGasUrl();
+      const badge = document.getElementById('connBadge');
+      if (url) {
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>Terhubung Google Sheet';
       } else {
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${label || 'Belum Terhubung Sheet'}`;
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span>Mode Lokal / Belum Terhubung';
       }
     }
 
-    function setLoading(isLoading, text = 'Menyinkronkan data dengan Google Sheet...') {
-      const bar = document.getElementById('loadingBar');
-      const txt = document.getElementById('loadingText');
-      if (isLoading) {
-        txt.textContent = text;
-        bar.classList.remove('hidden');
-      } else {
-        bar.classList.add('hidden');
+    function openSettingsModal() {
+      document.getElementById('gasUrlInput').value = getGasUrl();
+      const m = document.getElementById('settingsModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const m = document.getElementById('settingsModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function saveGasUrl() {
+      const val = document.getElementById('gasUrlInput').value.trim();
+      localStorage.setItem(STORAGE_KEY_URL, val);
+      updateConnectionBadge();
+      closeSettingsModal();
+      loadData(true);
+    }
+
+    function formatRupiah(num) {
+      const n = Number(num) || 0;
+      return 'Rp ' + n.toLocaleString('id-ID');
+    }
+
+    function parseTempoDay(rawTempo) {
+      if (rawTempo === null || rawTempo === undefined || rawTempo === '') return 1;
+      if (typeof rawTempo === 'number') return Math.min(31, Math.max(1, Math.round(rawTempo)));
+      const str = String(rawTempo).trim();
+      // Jika format ISO tanggal seperti 2026-12-01T... atau 2026-01-10
+      const isoMatch = str.match(/^\d{4}-\d{2}-(\d{1,2})/);
+      if (isoMatch) return Math.min(31, Math.max(1, parseInt(isoMatch[1], 10)));
+      // Jika angka polos
+      const numMatch = str.match(/^(\d{1,2})$/);
+      if (numMatch) return Math.min(31, Math.max(1, parseInt(numMatch[1], 10)));
+      return 1;
+    }
+
+    function normalizeClient(raw, idx) {
+      // Mendukung berbagai bentuk field dari Apps Script maupun pemetaan kolom Sheet1 (B..P)
+      const rowNum = Number(raw.rowNumber || raw.row || raw.no || (idx + 1));
+      const tempoVal = parseTempoDay(
+        raw.tempo ?? raw.dueDate ?? raw.jatuhTempo ?? raw.tgl_jatuh_tempo ?? raw.colK ?? 1
+      );
+      const statusBayarRaw = String(raw.statusBayar ?? raw.paymentStatus ?? raw.colL ?? 'BELUM BAYAR  ❌').trim();
+      const statusClientRaw = String(raw.statusClient ?? raw.clientStatus ?? raw.colI ?? 'AKTIF').trim();
+
+      return {
+        id: String(raw.id || raw.no || rowNum),
+        rowNumber: rowNum,
+        name: String(raw.name ?? raw.nama ?? raw.colC ?? '').trim(),
+        phone: String(raw.phone ?? raw.noWa ?? raw.colD ?? '').trim(),
+        address: String(raw.address ?? raw.alamat ?? raw.colE ?? '').trim(),
+        port: String(raw.port ?? raw.colF ?? 'OLT 1').trim(),
+        packageMbps: String(raw.packageMbps ?? raw.paket ?? raw.colG ?? '10M/7M').trim(),
+        price: Number(raw.price ?? raw.harga ?? raw.colH ?? 0) || 0,
+        statusClient: statusClientRaw || 'AKTIF',
+        admin: String(raw.admin ?? raw.colJ ?? '').trim(),
+        tempo: tempoVal,
+        statusBayar: statusBayarRaw || 'BELUM BAYAR  ❌',
+        pppoe: String(raw.pppoe ?? raw.colM ?? '').trim(),
+        notes: String(raw.notes ?? raw.keterangan ?? raw.colN ?? '').trim(),
+        payDate: String(raw.payDate ?? raw.tanggalBayar ?? raw.colP ?? '').trim()
+      };
+    }
+
+    async function apiCall(payload) {
+      const url = getGasUrl();
+      if (!url) throw new Error('URL Google Apps Script belum diatur. Klik "Koneksi Sheet".');
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        throw new Error('Respons tidak valid dari Apps Script: ' + text.slice(0, 120));
       }
     }
 
-    // =========================================================================
-    // SINKRONISASI DATA DENGAN GOOGLE APPS SCRIPT
-    // =========================================================================
-    async function syncFromGoogleSheet(showFeedback = false) {
+    async function loadData(showToastOnFail = false) {
+      updateConnectionBadge();
       const url = getGasUrl();
       if (!url) {
-        updateSyncBadge(false, 'Belum Terhubung Sheet');
-        loadFromLocalCache();
-        renderAll();
+        const cached = localStorage.getItem(STORAGE_KEY_CACHE);
+        clients = cached ? JSON.parse(cached).map(normalizeClient) : [];
+        populatePortFilter();
+        renderStats();
+        renderClients();
         return;
       }
 
-      setLoading(true, 'Mengambil data terbaru dari Google Sheet...');
       try {
-        const res = await fetch(url);
+        const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=getData&_t=' + Date.now());
         const json = await res.json();
-        if (json.status === 'success') {
-          clients = json.clients || [];
-          historyLogs = json.history || [];
-          saveToLocalCache();
-          updateSyncBadge(true, 'Terhubung Google Sheet');
-          renderAll();
-        } else {
-          throw new Error(json.message || 'Gagal membaca data dari Sheet');
-        }
+        const list = Array.isArray(json) ? json : (json.data || json.clients || []);
+        clients = list.map(normalizeClient).filter(c => c.name);
+        localStorage.setItem(STORAGE_KEY_CACHE, JSON.stringify(clients));
+        populatePortFilter();
+        renderStats();
+        renderClients();
       } catch (err) {
         console.error(err);
-        updateSyncBadge(false, 'Gagal Sinkron (Mode Cache)');
-        loadFromLocalCache();
-        renderAll();
-        if (showFeedback) {
-          alert('Gagal terhubung ke Google Sheet: ' + err.message + '\nPastikan URL Apps Script benar dan akses diatur ke "Anyone".');
+        const cached = localStorage.getItem(STORAGE_KEY_CACHE);
+        if (cached) {
+          clients = JSON.parse(cached).map(normalizeClient);
+          populatePortFilter();
+          renderStats();
+          renderClients();
         }
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    async function postToGoogleSheet(payload, loadingMsg) {
-      const url = getGasUrl();
-      if (!url) {
-        alert('URL Google Apps Script belum diatur! Klik tombol "Koneksi Sheet" di pojok kanan atas untuk menempelkan URL Web App Anda.');
-        openConfigModal();
-        return false;
-      }
-
-      setLoading(true, loadingMsg || 'Menyimpan perubahan ke Google Sheet...');
-      try {
-        // Menggunakan text/plain agar terhindar dari CORS preflight OPTIONS pada Google Apps Script
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        const json = await res.json();
-        if (json.status === 'success') {
-          clients = json.clients || [];
-          historyLogs = json.history || [];
-          saveToLocalCache();
-          updateSyncBadge(true, 'Terhubung Google Sheet');
-          renderAll();
-          return true;
-        } else {
-          throw new Error(json.message || 'Terjadi kesalahan pada Apps Script');
+        if (showToastOnFail) {
+          alert('Gagal memuat data dari Google Sheet: ' + err.message);
         }
-      } catch (err) {
-        console.error(err);
-        alert('Gagal menyimpan ke Google Sheet: ' + err.message);
-        return false;
-      } finally {
-        setLoading(false);
       }
     }
 
-    function saveToLocalCache() {
-      localStorage.setItem(STORAGE_KEY_CACHE, JSON.stringify({ clients, historyLogs }));
+    function populatePortFilter() {
+      const select = document.getElementById('portFilter');
+      const current = select.value;
+      const ports = [...new Set(clients.map(c => c.port).filter(Boolean))].sort();
+      select.innerHTML = '<option value="ALL">Semua Port</option>' +
+        ports.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      if (ports.includes(current)) select.value = current;
     }
 
-    function loadFromLocalCache() {
-      const raw = localStorage.getItem(STORAGE_KEY_CACHE);
-      if (raw) {
-        try {
-          const parsed = JSON.parse(raw);
-          clients = parsed.clients || [];
-          historyLogs = parsed.historyLogs || [];
-        } catch (e) {}
-      }
+    function isPaidStatus(st) {
+      return String(st || '').toUpperCase().includes('SUDAH BAYAR');
     }
 
-    // =========================================================================
-    // RENDERING UI
-    // =========================================================================
-    function formatRupiah(num) {
-      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    function isIsolirStatus(c) {
+      return String(c.statusClient || '').toUpperCase().includes('ISOLIR') ||
+             String(c.statusBayar || '').toUpperCase().includes('ISOLOR');
     }
 
-    function renderAll() {
-      renderKPIs();
-      renderTable();
-      renderHistory();
-    }
-
-    function renderKPIs() {
+    function renderStats() {
       const total = clients.length;
-      const totalRev = clients.reduce((acc, c) => acc + Number(c.price || 0), 0);
-      const paidClients = clients.filter(c => c.status === 'Lunas');
-      const unpaidClients = clients.filter(c => c.status !== 'Lunas');
+      const active = clients.filter(c => String(c.statusClient).toUpperCase() === 'AKTIF').length;
+      const isolir = clients.filter(c => isIsolirStatus(c)).length;
 
-      const collectedRev = paidClients.reduce((acc, c) => acc + Number(c.price || 0), 0);
-      const unpaidRev = unpaidClients.reduce((acc, c) => acc + Number(c.price || 0), 0);
-      const paidPct = total > 0 ? Math.round((paidClients.length / total) * 100) : 0;
+      const totalBill = clients.reduce((sum, c) => sum + (Number(c.price) || 0), 0);
+      const paidList = clients.filter(c => isPaidStatus(c.statusBayar));
+      const unpaidList = clients.filter(c => !isPaidStatus(c.statusBayar));
 
-      document.getElementById('kpiTotalClients').textContent = total;
-      document.getElementById('kpiTotalRevenue').textContent = formatRupiah(totalRev);
-      document.getElementById('kpiCollected').textContent = formatRupiah(collectedRev);
-      document.getElementById('kpiPaidCount').textContent = paidClients.length;
-      document.getElementById('kpiPaidPercent').textContent = paidPct + '%';
-      document.getElementById('kpiUnpaidCount').textContent = unpaidClients.length;
-      document.getElementById('kpiUnpaidAmount').textContent = formatRupiah(unpaidRev);
+      const paidMoney = paidList.reduce((sum, c) => sum + (Number(c.price) || 0), 0);
+      const unpaidMoney = unpaidList.reduce((sum, c) => sum + (Number(c.price) || 0), 0);
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statActive').textContent = `Aktif: ${active} • Isolir: ${isolir}`;
+      document.getElementById('statTotalBill').textContent = formatRupiah(totalBill);
+      document.getElementById('statPaidMoney').textContent = formatRupiah(paidMoney);
+      document.getElementById('statPaidCount').textContent = `${paidList.length} Orang Sudah Bayar`;
+      document.getElementById('statUnpaidMoney').textContent = formatRupiah(unpaidMoney);
+      document.getElementById('statUnpaidCount').textContent = `${unpaidList.length} Orang Belum Bayar`;
     }
 
-    function setFilter(status) {
-      currentFilter = status;
+    function setFilter(filter) {
+      currentFilter = filter;
       document.querySelectorAll('.filter-btn').forEach(btn => {
-        btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+        const active = btn.dataset.filter === filter;
+        btn.className = active
+          ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white'
+          : 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
       });
-      const activeBtn = document.getElementById('filter-' + status);
-      if (activeBtn) {
-        activeBtn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition';
-      }
-      renderTable();
+      renderClients();
     }
 
-    function renderTable() {
+    function renderClients() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const port = document.getElementById('portFilter').value;
       const tbody = document.getElementById('clientTableBody');
-      const q = document.getElementById('searchInput').value.toLowerCase().trim();
 
       const filtered = clients.filter(c => {
-        const matchFilter = currentFilter === 'ALL' || c.status === currentFilter;
-        const matchSearch = !q ||
-          (c.name && c.name.toLowerCase().includes(q)) ||
-          (c.address && c.address.toLowerCase().includes(q)) ||
-          (c.pppoe && c.pppoe.toLowerCase().includes(q)) ||
-          (c.ip && c.ip.toLowerCase().includes(q)) ||
-          (c.id && c.id.toLowerCase().includes(q));
-        return matchFilter && matchSearch;
+        if (currentFilter === 'PAID' && !isPaidStatus(c.statusBayar)) return false;
+        if (currentFilter === 'UNPAID' && isPaidStatus(c.statusBayar)) return false;
+        if (currentFilter === 'ISOLIR' && !isIsolirStatus(c)) return false;
+        if (port !== 'ALL' && c.port !== port) return false;
+
+        if (q) {
+          const hay = `${c.name} ${c.pppoe} ${c.address} ${c.port} ${c.tempo} ${c.statusBayar}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
       });
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="5" class="py-10 px-4 text-center text-xs text-slate-400">
-              ${clients.length === 0
-                ? 'Belum ada data pelanggan. Pastikan sudah terhubung ke Google Sheet atau klik "Tambah Client".'
-                : 'Tidak ada pelanggan yang cocok dengan filter atau pencarian.'}
-            </td>
-          </tr>`;
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Tidak ada data pelanggan yang cocok.</td></tr>';
         return;
       }
 
       tbody.innerHTML = filtered.map(c => {
-        let statusBadge = '';
-        if (c.status === 'Lunas') {
-          statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Lunas</span>`;
-        } else if (c.status === 'Jatuh Tempo') {
-          statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Jatuh Tempo</span>`;
-        } else {
-          statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Belum Bayar</span>`;
-        }
+        const paid = isPaidStatus(c.statusBayar);
+        const badgeClass = paid
+          ? 'bg-emerald-100 text-emerald-800'
+          : (isIsolirStatus(c) ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-800');
 
         return `
-          <tr class="hover:bg-slate-50/90 transition">
-            <td class="py-3.5 px-4">
-              <div class="font-bold text-slate-900 text-xs sm:text-sm">${escapeHtml(c.name)} <span class="text-[10px] font-mono text-slate-400 ml-1">${escapeHtml(c.id)}</span></div>
-              <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(c.address || '-')}</div>
-              <div class="flex flex-wrap items-center gap-2 mt-1 text-[10px] font-mono text-slate-500">
-                ${c.pppoe ? `<span class="bg-slate-100 px-1.5 py-0.5 rounded">PPPoE: ${escapeHtml(c.pppoe)}</span>` : ''}
-                ${c.ip ? `<span class="bg-slate-100 px-1.5 py-0.5 rounded">IP: ${escapeHtml(c.ip)}</span>` : ''}
-              </div>
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-3 px-3">
+              <div class="font-bold text-slate-900">${escapeHtml(c.name)} <span class="text-[11px] font-normal text-slate-400">#${c.rowNumber}</span></div>
+              <div class="text-slate-500">${escapeHtml(c.address || '-')} • <span class="font-medium text-slate-700">${escapeHtml(c.port || '-')}</span></div>
+              <div class="text-[11px] text-slate-400">PPPoE: ${escapeHtml(c.pppoe || '-')} ${c.phone ? '• ' + escapeHtml(c.phone) : ''}</div>
             </td>
-            <td class="py-3.5 px-4">
-              <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-50 text-sky-700">${escapeHtml(c.packageMbps)}</span>
-              <div class="font-bold text-slate-800 text-xs mt-1">${formatRupiah(c.price)}</div>
+            <td class="py-3 px-3">
+              <span class="inline-block px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-semibold mb-1">${escapeHtml(c.packageMbps || '-')}</span>
+              <div class="font-bold text-slate-800">${formatRupiah(c.price)}</div>
             </td>
-            <td class="py-3.5 px-4 text-xs">
-              <div class="font-semibold text-slate-700">Tgl ${c.dueDay}</div>
-              <div class="text-[10px] text-slate-400 mt-0.5">Bayar: ${escapeHtml(c.lastPaid || '-')}</div>
+            <td class="py-3 px-3">
+              <div class="font-semibold text-slate-800">Tgl ${c.tempo}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(c.payDate || 'Belum tercatat')}</div>
             </td>
-            <td class="py-3.5 px-4">${statusBadge}</td>
-            <td class="py-3.5 px-4 text-right">
-              <div class="inline-flex items-center justify-end gap-1.5">
-                <button onclick="sendWhatsApp('${c.id}')" class="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 transition" title="Kirim Tagihan / Struk WhatsApp">
-                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>
-                </button>
-                ${c.status !== 'Lunas' ? `
-                  <button onclick="openPayModal('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold transition" title="Tandai Lunas">
-                    Lunas
-                  </button>
-                ` : ''}
-                <button onclick="openClientModal('${c.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="Edit Pelanggan">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                </button>
-                <button onclick="deleteClient('${c.id}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition" title="Hapus Pelanggan">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                </button>
-              </div>
+            <td class="py-3 px-3">
+              <span class="inline-block px-2.5 py-1 rounded-full font-semibold ${badgeClass}">${escapeHtml(c.statusBayar)}</span>
+              <div class="text-[11px] text-slate-500 mt-1">Client: ${escapeHtml(c.statusClient)}</div>
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+              ${!paid ? `<button onclick="markPaid(${c.rowNumber})" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Lunas</button>` : ''}
+              <button onclick="openEditModal(${c.rowNumber})" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold">Edit</button>
             </td>
           </tr>
         `;
       }).join('');
     }
 
-    function renderHistory() {
-      const container = document.getElementById('historyList');
-      document.getElementById('historyCountBadge').textContent = historyLogs.length + ' Trx';
+    function openAddModal() {
+      document.getElementById('modalTitle').textContent = 'Tambah Pelanggan Baru';
+      document.getElementById('f_rowNumber').value = '';
+      document.getElementById('f_id').value = '';
+      document.getElementById('f_name').value = '';
+      document.getElementById('f_phone').value = '';
+      document.getElementById('f_address').value = 'PESONA ALAM';
+      document.getElementById('f_port').value = 'OLT 1';
+      document.getElementById('f_pppoe').value = '';
+      document.getElementById('f_package').value = '10M/7M';
+      document.getElementById('f_price').value = '100000';
+      document.getElementById('f_tempo').value = '1';
+      document.getElementById('f_statusClient').value = 'AKTIF';
+      document.getElementById('f_statusBayar').value = 'BELUM BAYAR  ❌';
+      document.getElementById('f_admin').value = '';
+      document.getElementById('f_notes').value = '';
 
-      if (historyLogs.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Belum ada riwayat pembayaran tercatat.</p>`;
-        return;
-      }
-
-      container.innerHTML = historyLogs.slice(0, 15).map(h => `
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
-          <div>
-            <div class="text-xs font-bold text-slate-800">${escapeHtml(h.clientName)}</div>
-            <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(h.date)} • ${escapeHtml(h.method)}</div>
-          </div>
-          <div class="text-right">
-            <div class="text-xs font-extrabold text-emerald-600">+${formatRupiah(h.amount)}</div>
-            <div class="text-[10px] text-slate-400">${escapeHtml(h.monthLabel || '')}</div>
-          </div>
-        </div>
-      `).join('');
+      const m = document.getElementById('clientModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
     }
 
-    // =========================================================================
-    // ACTIONS (CRUD & WHATSAPP)
-    // =========================================================================
-    function autoFillPrice() {
-      const pkg = document.getElementById('fieldPackage').value;
-      if (PACKAGE_PRICES[pkg]) {
-        document.getElementById('fieldPrice').value = PACKAGE_PRICES[pkg];
-      }
-    }
+    function openEditModal(rowNumber) {
+      const c = clients.find(item => Number(item.rowNumber) === Number(rowNumber));
+      if (!c) return;
 
-    function openClientModal(id = null) {
-      const modal = document.getElementById('clientModal');
-      const title = document.getElementById('modalTitle');
-      document.getElementById('clientForm').reset();
+      document.getElementById('modalTitle').textContent = `Edit Data Pelanggan (${c.name})`;
+      document.getElementById('f_rowNumber').value = c.rowNumber;
+      document.getElementById('f_id').value = c.id;
+      document.getElementById('f_name').value = c.name;
+      document.getElementById('f_phone').value = c.phone;
+      document.getElementById('f_address').value = c.address;
+      document.getElementById('f_port').value = c.port;
+      document.getElementById('f_pppoe').value = c.pppoe;
+      document.getElementById('f_package').value = c.packageMbps;
+      document.getElementById('f_price').value = c.price;
+      document.getElementById('f_tempo').value = parseTempoDay(c.tempo);
+      document.getElementById('f_statusClient').value = c.statusClient || 'AKTIF';
+      document.getElementById('f_statusBayar').value = c.statusBayar || 'BELUM BAYAR  ❌';
+      document.getElementById('f_admin').value = c.admin;
+      document.getElementById('f_notes').value = c.notes;
 
-      if (id) {
-        const c = clients.find(x => x.id === id);
-        if (!c) return;
-        title.textContent = 'Edit Data Pelanggan (' + c.id + ')';
-        document.getElementById('fieldId').value = c.id;
-        document.getElementById('fieldName').value = c.name;
-        document.getElementById('fieldPhone').value = c.phone;
-        document.getElementById('fieldAddress').value = c.address;
-        document.getElementById('fieldPppoe').value = c.pppoe;
-        document.getElementById('fieldIp').value = c.ip;
-        document.getElementById('fieldPackage').value = c.packageMbps;
-        document.getElementById('fieldPrice').value = c.price;
-        document.getElementById('fieldDueDay').value = c.dueDay;
-        document.getElementById('fieldStatus').value = c.status;
-        document.getElementById('fieldNotes').value = c.notes;
-      } else {
-        title.textContent = 'Tambah Pelanggan Baru';
-        document.getElementById('fieldId').value = '';
-        document.getElementById('fieldPackage').value = '5 Mbps';
-        document.getElementById('fieldPrice').value = 100000;
-        document.getElementById('fieldDueDay').value = 10;
-        document.getElementById('fieldStatus').value = 'Belum Bayar';
-      }
-      modal.classList.remove('hidden');
+      const m = document.getElementById('clientModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
     }
 
     function closeClientModal() {
-      document.getElementById('clientModal').classList.add('hidden');
+      const m = document.getElementById('clientModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
     }
 
-    async function saveClient(e) {
+    async function submitClientForm(e) {
       e.preventDefault();
-      const id = document.getElementById('fieldId').value;
-      const data = {
-        id: id || undefined,
-        name: document.getElementById('fieldName').value.trim(),
-        phone: document.getElementById('fieldPhone').value.trim(),
-        address: document.getElementById('fieldAddress').value.trim(),
-        pppoe: document.getElementById('fieldPppoe').value.trim(),
-        ip: document.getElementById('fieldIp').value.trim(),
-        packageMbps: document.getElementById('fieldPackage').value,
-        price: Number(document.getElementById('fieldPrice').value),
-        dueDay: Number(document.getElementById('fieldDueDay').value),
-        status: document.getElementById('fieldStatus').value,
-        notes: document.getElementById('fieldNotes').value.trim()
+      const btn = document.getElementById('saveClientBtn');
+      const rowNumStr = document.getElementById('f_rowNumber').value;
+      const isEdit = Boolean(rowNumStr);
+
+      // Pastikan tempo berupa angka bulat 1..31 agar tidak kembali ke nilai lama
+      const tempoDay = parseTempoDay(document.getElementById('f_tempo').value);
+      const statusBayar = document.getElementById('f_statusBayar').value;
+      const statusClient = document.getElementById('f_statusClient').value;
+
+      const dataObj = {
+        id: document.getElementById('f_id').value || undefined,
+        rowNumber: isEdit ? Number(rowNumStr) : undefined,
+        name: document.getElementById('f_name').value.trim(),
+        phone: document.getElementById('f_phone').value.trim(),
+        address: document.getElementById('f_address').value.trim(),
+        port: document.getElementById('f_port').value.trim() || 'OLT 1',
+        pppoe: document.getElementById('f_pppoe').value.trim(),
+        packageMbps: document.getElementById('f_package').value.trim() || '10M/7M',
+        price: Number(document.getElementById('f_price').value) || 0,
+        // Kirim nama alias umum agar kompatibel dengan berbagai skrip Kode.gs
+        tempo: tempoDay,
+        dueDate: tempoDay,
+        jatuhTempo: tempoDay,
+        tgl_jatuh_tempo: tempoDay,
+        statusClient: statusClient,
+        statusBayar: statusBayar,
+        status: isPaidStatus(statusBayar) ? 'Lunas' : (statusClient === 'ISOLIR' ? 'Jatuh Tempo' : 'Belum Bayar'),
+        admin: document.getElementById('f_admin').value.trim(),
+        notes: document.getElementById('f_notes').value.trim()
       };
 
-      closeClientModal();
-      const action = id ? 'update' : 'add';
-      await postToGoogleSheet({ action, data }, id ? 'Memperbarui data pelanggan di Google Sheet...' : 'Menambahkan pelanggan baru ke Google Sheet...');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      try {
+        const result = await apiCall({
+          action: isEdit ? 'update' : 'add',
+          data: dataObj
+        });
+        if (result && result.status === 'error') {
+          throw new Error(result.message || 'Gagal menyimpan data.');
+        }
+        closeClientModal();
+        await loadData(true);
+      } catch (err) {
+        alert('Gagal menyimpan ke Google Sheet: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan ke Sheet';
+      }
     }
 
-    function openPayModal(id) {
-      const c = clients.find(x => x.id === id);
+    async function markPaid(rowNumber) {
+      const c = clients.find(item => Number(item.rowNumber) === Number(rowNumber));
       if (!c) return;
-      document.getElementById('payClientId').value = c.id;
-      document.getElementById('payClientName').textContent = c.name;
-      document.getElementById('payClientAmount').textContent = formatRupiah(c.price);
-      document.getElementById('payModal').classList.remove('hidden');
-    }
+      if (!confirm(`Tandai pembayaran ${c.name} (${formatRupiah(c.price)}) sebagai SUDAH BAYAR ✅?`)) return;
 
-    function closePayModal() {
-      document.getElementById('payModal').classList.add('hidden');
-    }
-
-    async function confirmMarkPaid() {
-      const id = document.getElementById('payClientId').value;
-      const method = document.getElementById('payMethod').value;
-      const monthLabel = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
-      closePayModal();
-      await postToGoogleSheet({ action: 'mark_paid', id, method, monthLabel }, 'Mencatat pembayaran lunas ke Google Sheet...');
-    }
-
-    async function deleteClient(id) {
-      const c = clients.find(x => x.id === id);
-      if (!c) return;
-      if (!confirm(`Hapus pelanggan "${c.name}" (${c.id}) dari Google Sheet?`)) return;
-      await postToGoogleSheet({ action: 'delete', id }, 'Menghapus pelanggan dari Google Sheet...');
+      try {
+        const result = await apiCall({
+          action: 'mark_paid',
+          id: c.id,
+          rowNumber: c.rowNumber,
+          method: 'Transfer',
+          statusBayar: 'SUDAH BAYAR  ✅'
+        });
+        if (result && result.status === 'error') {
+          throw new Error(result.message || 'Gagal menandai lunas.');
+        }
+        await loadData(true);
+      } catch (err) {
+        alert('Gagal menyimpan ke Google Sheet: ' + err.message);
+      }
     }
 
     async function handleResetMonthly() {
-      if (!confirm('Reset status pembayaran semua pelanggan untuk memasuki bulan tagihan baru?')) return;
-      await postToGoogleSheet({ action: 'reset_monthly' }, 'Mereset siklus tagihan bulanan di Google Sheet...');
-    }
-
-    function sendWhatsApp(id) {
-      const c = clients.find(x => x.id === id);
-      if (!c) return;
-      let phone = String(c.phone || '').replace(/[^0-9]/g, '');
-      if (phone.startsWith('0')) phone = '62' + phone.substring(1);
-
-      const bulanIni = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
-      let msg = '';
-      if (c.status === 'Lunas') {
-        msg = `Halo Kak *${c.name}*,
-
-Terima kasih, pembayaran WiFi *I.Net* untuk periode *${bulanIni}* telah kami terima.
-
-• ID Pelanggan: ${c.id}
-• Paket: ${c.packageMbps}
-• Nominal: ${formatRupiah(c.price)}
-• Status: *LUNAS*
-
-Selamat menikmati layanan internet cepat gapake ribet!`;
-      } else {
-        msg = `Halo Kak *${c.name}*,
-
-Kami informasikan rincian tagihan WiFi *I.Net* periode *${bulanIni}*:
-
-• ID Pelanggan: ${c.id}
-• Paket: ${c.packageMbps}
-• Nominal Tagihan: *${formatRupiah(c.price)}*
-• Jatuh Tempo: Tanggal ${c.dueDay} setiap bulan
-
-Mohon konfirmasinya setelah melakukan pembayaran. Terima kasih!`;
+      if (!confirm('Reset status pembayaran seluruh pelanggan menjadi BELUM BAYAR ❌ untuk siklus bulan baru?')) return;
+      try {
+        const result = await apiCall({
+          action: 'reset_monthly',
+          resetStatus: 'BELUM BAYAR  ❌'
+        });
+        if (result && result.status === 'error') {
+          throw new Error(result.message || 'Gagal reset bulanan.');
+        }
+        await loadData(true);
+      } catch (err) {
+        alert('Gagal reset bulanan: ' + err.message);
       }
-
-      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
-    }
-
-    // =========================================================================
-    // CONFIG MODAL & EXPORT
-    // =========================================================================
-    function openConfigModal() {
-      document.getElementById('gasUrlInput').value = getGasUrl();
-      document.getElementById('configModal').classList.remove('hidden');
-    }
-
-    function closeConfigModal() {
-      document.getElementById('configModal').classList.add('hidden');
-    }
-
-    function saveGasUrl() {
-      const val = document.getElementById('gasUrlInput').value.trim();
-      localStorage.setItem(STORAGE_KEY_URL, val);
-      closeConfigModal();
-      syncFromGoogleSheet(true);
-    }
-
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify({ clients, historyLogs }, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `inet-backup-${new Date().toISOString().slice(0,10)}.json`;
-      a.click();
-    }
-
-    function exportCSV() {
-      const headers = ['ID_Client','Nama_Pelanggan','No_WhatsApp','Alamat','User_PPPoE','IP_Address','Paket_Mbps','Tarif_Bulanan','Tgl_Jatuh_Tempo','Status_Bayar','Tgl_Bayar_Terakhir','Catatan'];
-      const rows = clients.map(c => [c.id, c.name, c.phone, c.address, c.pppoe, c.ip, c.packageMbps, c.price, c.dueDay, c.status, c.lastPaid, c.notes].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
-      const csv = [headers.join(','), ...rows].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `inet-pelanggan-${new Date().toISOString().slice(0,10)}.csv`;
-      a.click();
     }
 
     function escapeHtml(str) {
@@ -840,10 +632,7 @@ Mohon konfirmasinya setelah melakukan pembayaran. Terima kasih!`;
         .replace(/"/g, '&quot;');
     }
 
-    // INIT ON LOAD
-    window.addEventListener('DOMContentLoaded', () => {
-      syncFromGoogleSheet(false);
-    });
+    loadData(false);
   </script>
 </body>
 </html>
